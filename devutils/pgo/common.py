@@ -25,7 +25,7 @@ def exe(name):
 def browser_path(build_dir):
     """Returns the browser in build_dir"""
     if sys.platform == 'darwin':
-        return build_dir / 'Helium.app'
+        return build_dir / 'Helium-3.app'
 
     if sys.platform == 'win32':
         return build_dir / 'chrome.exe'
