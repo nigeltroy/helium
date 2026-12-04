@@ -65,7 +65,7 @@
                               base::Time());
 +
 +  registry->RegisterIntegerPref(prefs::kHeliumLayout,
-+                                std::to_underlying(HeliumLayoutType::kClassic));
++                                std::to_underlying(HeliumLayoutType::kVertical));
 +  registry->RegisterBooleanPref(prefs::kHeliumVerticalRightAligned, false);
  }
  
@@ -137,9 +137,11 @@
    }
    NotifyModeWillChange();
 -  pref_service_->SetBoolean(prefs::kVerticalTabsEnabled, enabled);
-+  HeliumLayoutType layout =
-+      enabled ? HeliumLayoutType::kVertical : HeliumLayoutType::kClassic;
-+  pref_service_->SetInteger(prefs::kHeliumLayout, std::to_underlying(layout));
++  // Vertical-tabs-only: do not restore Classic when the legacy toggle is off.
++  if (enabled) {
++    pref_service_->SetInteger(prefs::kHeliumLayout,
++                              std::to_underlying(HeliumLayoutType::kVertical));
++  }
 +}
 +
 +bool VerticalTabStripStateControllerImpl::IsTabStripRightAligned() const {

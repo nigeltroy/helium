@@ -431,22 +431,8 @@
 +  protected accessor browserLayoutPref_: PrefObject<number>|undefined =
 +      undefined;
 +
++  // Vertical-tabs-only: Classic/Dynamic/Compact are removed from the picker.
 +  protected accessor browserLayoutOptions_: BrowserLayoutOption[] = [
-+    {
-+      value: BrowserLayout.CLASSIC,
-+      name: loadTimeData.getString('browserLayoutClassic'),
-+      preview: 'classic',
-+    },
-+    {
-+      value: BrowserLayout.DYNAMIC,
-+      name: loadTimeData.getString('browserLayoutDynamic'),
-+      preview: 'dynamic',
-+    },
-+    {
-+      value: BrowserLayout.COMPACT,
-+      name: loadTimeData.getString('browserLayoutCompact'),
-+      preview: 'compact',
-+    },
 +    {
 +      value: BrowserLayout.VERTICAL,
 +      name: loadTimeData.getString('browserLayoutVertical'),
@@ -466,11 +452,11 @@
 +  }
 +
 +  protected showVerticalSettings_(): boolean {
-+    return this.browserLayoutPref_?.value === BrowserLayout.VERTICAL;
++    return true;
 +  }
 +
 +  protected showVerticalTabsExpandOnHoverSetting_(): boolean {
-+    return this.showVerticalSettings_();
++    return true;
 +  }
 +}
 +
