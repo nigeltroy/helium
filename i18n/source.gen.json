@@ -1359,8 +1359,8 @@
   {
     "name": "IDS_SETTINGS_VERTICAL_TABS_ONLY",
     "source": "chrome/app/settings_strings.grdp",
-    "context": "Note that Helium only supports a vertical tab layout.",
-    "message": "Helium only supports vertical tab layout"
+    "context": "Note that Helium-3 only supports a vertical tab layout.",
+    "message": "Helium-3 only supports vertical tab layout"
   },
   {
     "name": "IDS_SETTINGS_TAB_STRIP_RIGHT_ALIGN",

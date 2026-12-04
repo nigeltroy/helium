@@ -62,8 +62,8 @@
 +    <message name="IDS_SETTINGS_VERTICAL_TABS" desc="Title of the appearance settings section for vertical tabs.">
 +      Vertical tabs
 +    </message>
-+    <message name="IDS_SETTINGS_VERTICAL_TABS_ONLY" desc="Note that Helium only supports a vertical tab layout.">
-+      Helium only supports vertical tab layout
++    <message name="IDS_SETTINGS_VERTICAL_TABS_ONLY" desc="Note that Helium-3 only supports a vertical tab layout.">
++      Helium-3 only supports vertical tab layout
 +    </message>
      <message name="IDS_SETTINGS_TAB_STRIP_RIGHT_ALIGN" desc="Label for the toggle that displays vertical tabs on the right side of the browser window.">
        Show vertical tabs on right side
