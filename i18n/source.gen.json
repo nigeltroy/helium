@@ -1351,6 +1351,18 @@
     "message": "Vertical"
   },
   {
+    "name": "IDS_SETTINGS_VERTICAL_TABS",
+    "source": "chrome/app/settings_strings.grdp",
+    "context": "Title of the appearance settings section for vertical tabs.",
+    "message": "Vertical tabs"
+  },
+  {
+    "name": "IDS_SETTINGS_VERTICAL_TABS_ONLY",
+    "source": "chrome/app/settings_strings.grdp",
+    "context": "Note that Helium only supports a vertical tab layout.",
+    "message": "Helium only supports vertical tab layout"
+  },
+  {
     "name": "IDS_SETTINGS_TAB_STRIP_RIGHT_ALIGN",
     "source": "chrome/app/settings_strings.grdp",
     "context": "Label for the toggle that displays vertical tabs on the right side of the browser window.",

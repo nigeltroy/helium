@@ -1,4 +1,4 @@
-# Vertical-tabs-only: force HeliumLayoutType::kVertical and strip layout picker.
+# Vertical-tabs-only: force kVertical and replace the layout picker with a note.
 --- a/chrome/browser/ui/helium/helium_layout_state_controller.cc
 +++ b/chrome/browser/ui/helium/helium_layout_state_controller.cc
 @@ -21,6 +21,12 @@
@@ -53,14 +53,84 @@
 +  }
    on_state_changed_callback_list_.Notify(this);
  }
+--- a/chrome/app/settings_strings.grdp
++++ b/chrome/app/settings_strings.grdp
+@@ -366,6 +366,12 @@
+     <message name="IDS_SETTINGS_BROWSER_LAYOUT_VERTICAL" desc="Vertical option in the browser layout picker.">
+       Vertical
+     </message>
++    <message name="IDS_SETTINGS_VERTICAL_TABS" desc="Title of the appearance settings section for vertical tabs.">
++      Vertical tabs
++    </message>
++    <message name="IDS_SETTINGS_VERTICAL_TABS_ONLY" desc="Note that Helium only supports a vertical tab layout.">
++      Helium only supports vertical tab layout
++    </message>
+     <message name="IDS_SETTINGS_TAB_STRIP_RIGHT_ALIGN" desc="Label for the toggle that displays vertical tabs on the right side of the browser window.">
+       Show vertical tabs on right side
+     </message>
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -644,6 +644,8 @@
+       {"browserLayoutDynamic", IDS_SETTINGS_BROWSER_LAYOUT_DYNAMIC},
+       {"browserLayoutCompact", IDS_SETTINGS_BROWSER_LAYOUT_COMPACT},
+       {"browserLayoutVertical", IDS_SETTINGS_BROWSER_LAYOUT_VERTICAL},
++      {"verticalTabsTitle", IDS_SETTINGS_VERTICAL_TABS},
++      {"verticalTabsOnlyNote", IDS_SETTINGS_VERTICAL_TABS_ONLY},
+       {"tabStripRightAlign", IDS_SETTINGS_TAB_STRIP_RIGHT_ALIGN},
+       {"browserZenMode", IDS_SETTINGS_BROWSER_ZEN_MODE},
+       {"browserZenModeDescription", IDS_SETTINGS_BROWSER_ZEN_MODE_DESCRIPTION},
 --- a/chrome/browser/resources/settings/appearance_page/appearance_layout_page.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_layout_page.ts
-@@ -66,28 +66,13 @@ export class SettingsAppearanceLayoutPag
+@@ -2,8 +2,6 @@
+ // You can use, redistribute, and/or modify this source code under
+ // the terms of the GPL-3.0 license that can be found in the LICENSE file.
+ 
+-import '../controls/controlled_radio_button.js';
+-import '../controls/settings_radio_group.js';
+ import '../controls/settings_toggle_button.js';
+ import '../settings_page/settings_section.js';
+ 
+@@ -17,21 +15,6 @@
+ 
+ type PrefObject<T> = chrome.settingsPrivate.PrefObject<T>;
+ 
+-// This must be kept in sync with the HeliumLayoutType enum in
+-// chrome/browser/ui/helium/helium_layout_state_controller.h.
+-enum BrowserLayout {
+-  CLASSIC = 0,
+-  COMPACT = 1,
+-  VERTICAL = 2,
+-  DYNAMIC = 3,
+-}
+-
+-interface BrowserLayoutOption {
+-  value: BrowserLayout;
+-  name: string;
+-  preview: string;
+-}
+-
+ const SettingsAppearanceLayoutPageElementBase =
+     PrefServiceObserverMixinLit(CrLitElement);
+ 
+@@ -51,43 +34,16 @@
+ 
+   static override get properties() {
+     return {
+-      browserLayoutPref_: {type: Object},
+-      browserLayoutOptions_: {type: Array},
+       tabStripUnificationEnabled_: {type: Boolean},
+       zenModePref_: {type: Object},
+       zenModeSidebarPinnedPref_: {type: Object},
+     };
+   }
+ 
+-  protected accessor browserLayoutPref_: PrefObject<number>|undefined =
+-      undefined;
+   protected accessor zenModePref_: PrefObject<boolean>|undefined = undefined;
    protected accessor zenModeSidebarPinnedPref_: PrefObject<boolean>|undefined =
        undefined;
  
-+  // Vertical-tabs-only: Classic/Dynamic/Compact removed from the picker.
-   protected accessor browserLayoutOptions_: BrowserLayoutOption[] = [
+-  protected accessor browserLayoutOptions_: BrowserLayoutOption[] = [
 -    {
 -      value: BrowserLayout.CLASSIC,
 -      name: loadTimeData.getString('browserLayoutClassic'),
@@ -76,14 +146,24 @@
 -      name: loadTimeData.getString('browserLayoutCompact'),
 -      preview: 'compact',
 -    },
-     {
-       value: BrowserLayout.VERTICAL,
-       name: loadTimeData.getString('browserLayoutVertical'),
-       preview: 'vertical',
-     },
-   ];
+-    {
+-      value: BrowserLayout.VERTICAL,
+-      name: loadTimeData.getString('browserLayoutVertical'),
+-      preview: 'vertical',
+-    },
+-  ];
+-
+   protected accessor tabStripUnificationEnabled_: boolean =
+       loadTimeData.getBoolean('tabStripUnificationEnabled');
  
-@@ -110,14 +95,17 @@ export class SettingsAppearanceLayoutPag
+@@ -95,18 +51,17 @@
+     super.connectedCallback();
+ 
+     this.mirrorPrefs({
+-      'helium.browser.layout': 'browserLayoutPref_',
+       'helium.browser.zen_mode': 'zenModePref_',
+       'helium.browser.zen_mode_sidebar_pinned': 'zenModeSidebarPinnedPref_',
+     });
    }
  
    protected showVerticalSettings_(): boolean {
@@ -97,17 +177,160 @@
    }
  
    // The unpinned zen mode sidebar is always expanded while it floats.
-   protected isExpandOnHoverForcedByZenMode_(): boolean {
-     return !!this.zenModePref_?.value &&
-         !this.zenModeSidebarPinnedPref_?.value;
+@@ -116,7 +71,7 @@
    }
  
    protected showCenteredLocationBarSetting_(): boolean {
 -    return this.browserLayoutPref_?.value !== BrowserLayout.COMPACT;
-+    // Compact layout is removed; centered location bar is always available.
 +    return true;
    }
  }
+ 
+--- a/chrome/browser/resources/settings/appearance_page/appearance_layout_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_layout_page.html.ts
+@@ -9,24 +9,10 @@
+ export function getHtml(this: SettingsAppearanceLayoutPageElement) {
+   // clang-format off
+   return html`<!--_html_template_start_-->
+-<settings-section page-title="$i18n{layoutPageTitle}">
+-  <settings-radio-group id="browserLayout" is-horizontal
+-      pref-key="helium.browser.layout"
+-      group-aria-label="$i18n{browserLayout}">
+-    ${this.browserLayoutOptions_.map(item => html`
+-      <controlled-radio-button class="browser-layout-option"
+-          name="${item.value}" pref-key="helium.browser.layout"
+-          label="${item.name}" hide-label-text no-extension-indicator>
+-        <div class="browser-layout-preview ${item.preview}"
+-            aria-hidden="true">
+-          <div class="preview-tabs"><div></div><div></div><div></div></div>
+-          <div class="preview-toolbar"></div>
+-          <div class="preview-content"></div>
+-        </div>
+-        <div aria-hidden="true">${item.name}</div>
+-      </controlled-radio-button>
+-    `)}
+-  </settings-radio-group>
++<settings-section page-title="$i18n{verticalTabsTitle}">
++  <div class="vertical-tabs-note cr-secondary-text" id="verticalTabsOnlyNote">
++    $i18n{verticalTabsOnlyNote}
++  </div>
+   ${this.tabStripUnificationEnabled_ ? html`
+     <settings-toggle-button class="hr" id="tabScrollAutoShowOnOverflow"
+         ?hidden="${this.showVerticalSettings_()}"
+--- a/chrome/browser/resources/settings/appearance_page/appearance_layout_page.css
++++ b/chrome/browser/resources/settings/appearance_page/appearance_layout_page.css
+@@ -9,109 +9,8 @@
+  * #include=cr-shared-style-lit settings-shared-lit
+  * #css_wrapper_metadata_end */
+ 
+-#browserLayout {
+-  display: block;
+-  padding: 8px calc(var(--cr-section-padding) - 12px);
+-}
+-
+-.browser-layout-option {
+-  border-radius: var(--cr-card-border-radius);
+-  flex: 1;
+-  flex-direction: column;
+-  gap: 8px;
+-  min-width: 0;
+-  padding: 12px;
+-}
+-
+-.browser-layout-option:hover {
+-  background-color: var(--cr-hover-background-color);
+-}
+-
+-.browser-layout-option::part(labelWrapper) {
+-  align-self: stretch;
+-  text-align: center;
+-}
+-
+-.browser-layout-option::part(disc) {
+-  order: 1;
+-}
+-
+-.browser-layout-preview {
+-  --preview-bar-height: 8px;
+-  --preview-radius: 3px;
+-  --preview-spacing: 2px;
+-  aspect-ratio: 16 / 10;
+-  background-color: var(--cr-fallback-color-neutral-container);
+-  border: var(--cr-separator-line);
+-  border-radius: calc(var(--preview-radius) + var(--preview-spacing) +
+-                      var(--cr-separator-height));
+-  box-sizing: border-box;
+-  display: grid;
+-  gap: var(--preview-spacing);
+-  grid-template-areas: 'tabs' 'toolbar' 'content';
+-  grid-template-rows: var(--preview-bar-height) var(--preview-bar-height) 1fr;
+-  margin-bottom: 8px;
+-  outline: 2px solid transparent;
+-  padding: var(--preview-spacing);
+-}
+-
+-.browser-layout-option[checked] .browser-layout-preview {
+-  outline-color: var(--cr-checked-color);
+-}
+-
+-.browser-layout-preview.dynamic {
+-  grid-template-areas: 'toolbar' 'tabs' 'content';
+-}
+-
+-.browser-layout-preview.compact {
+-  grid-template-areas: 'toolbar tabs' 'content content';
+-  grid-template-columns: 2fr 3fr;
+-  grid-template-rows: var(--preview-bar-height) 1fr;
+-}
+-
+-.browser-layout-preview.vertical {
+-  grid-template-areas: 'toolbar toolbar' 'tabs content';
+-  grid-template-columns: 25% 1fr;
+-  grid-template-rows: var(--preview-bar-height) 1fr;
+-}
+-
+-.preview-tabs {
+-  display: flex;
+-  gap: var(--preview-spacing);
+-  grid-area: tabs;
+-}
+-
+-.vertical .preview-tabs {
+-  flex-direction: column;
+-}
+-
+-.preview-tabs div,
+-.preview-toolbar,
+-.preview-content {
+-  border-radius: var(--preview-radius);
+-}
+-
+-.preview-tabs div,
+-.preview-toolbar {
+-  background-color: var(--cr-fallback-color-neutral-outline);
+-}
+-
+-.preview-tabs div {
+-  width: 25%;
+-}
+-
+-.vertical .preview-tabs div {
+-  height: var(--preview-bar-height);
+-  width: auto;
+-}
+-
+-.preview-toolbar {
+-  grid-area: toolbar;
+-}
+-
+-.preview-content {
+-  background-color: var(--cr-fallback-color-surface);
+-  grid-area: content;
++.vertical-tabs-note {
++  padding: 12px var(--cr-section-padding) 4px;
+ }
+ 
+ .indented-toggles {
 --- a/chrome/browser/ui/views/frame/system_menu_model_builder.cc
 +++ b/chrome/browser/ui/views/frame/system_menu_model_builder.cc
 @@ -183,24 +183,13 @@
