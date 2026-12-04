@@ -125,7 +125,7 @@
        base::BindRepeating(&VerticalTabStripStateControllerImpl::OnModeChanged,
                            base::Unretained(this)));
  
-@@ -168,12 +170,24 @@ void VerticalTabStripStateControllerImpl
+@@ -168,12 +170,26 @@ void VerticalTabStripStateControllerImpl
    // If the user already has a pending mode switch, but tries to change tab
    // strip mode again, ensure the toast is displayed.
    if (enable_state_lock_count_ > 0 && enabled != is_vertical_tabs_enabled_ &&
@@ -151,10 +151,10 @@
 +void VerticalTabStripStateControllerImpl::SetTabStripRightAligned(
 +    bool right_aligned) {
 +  pref_service_->SetBoolean(prefs::kHeliumVerticalRightAligned, right_aligned);
-+}
-+
+ }
+ 
  bool VerticalTabStripStateControllerImpl::IsCollapsed() const {
-@@ -259,17 +273,13 @@ void VerticalTabStripStateControllerImpl
+@@ -259,17 +275,13 @@ void VerticalTabStripStateControllerImpl
  
  void VerticalTabStripStateControllerImpl::OnModeChanged() {
    const bool new_enabled =
@@ -175,7 +175,7 @@
      return;
    }
  
-@@ -313,13 +323,13 @@ void VerticalTabStripStateControllerImpl
+@@ -313,13 +325,13 @@ void VerticalTabStripStateControllerImpl
    CHECK_GT(enable_state_lock_count_, 0);
    enable_state_lock_count_--;
  
@@ -196,7 +196,7 @@
    }
  }
  
-@@ -345,8 +355,10 @@ void VerticalTabStripStateControllerImpl
+@@ -345,8 +357,10 @@ void VerticalTabStripStateControllerImpl
  void VerticalTabStripStateControllerImpl::UpdateCollapseActionItem() {
    const bool is_collapsed =
        GetCollapseState() != VerticalTabStripCollapseState::kExpanded;
@@ -208,7 +208,7 @@
                                      ? features::IsRoundedIconsEnabled()
                                            ? views::kMenuOpenIcon
                                            : views::kMenuOpenOldIcon
-@@ -402,16 +414,7 @@ void VerticalTabStripStateControllerImpl
+@@ -402,16 +416,7 @@ void VerticalTabStripStateControllerImpl
    }
  }
  
