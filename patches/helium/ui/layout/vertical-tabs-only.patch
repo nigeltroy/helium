@@ -41,6 +41,18 @@
  }
  
  base::CallbackListSubscription
+@@ -81,6 +86,13 @@
+ }
+ 
+ void HeliumLayoutStateController::NotifyStateChanged() {
++  // Clamp external writes (sync, settingsPrivate, hand edits) back to Vertical.
++  const int vertical = std::to_underlying(HeliumLayoutType::kVertical);
++  if (pref_service_->GetInteger(prefs::kHeliumLayout) != vertical) {
++    pref_service_->SetInteger(prefs::kHeliumLayout, vertical);
++    return;
++  }
+   on_state_changed_callback_list_.Notify(this);
+ }
 --- a/chrome/browser/resources/settings/appearance_page/appearance_layout_page.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_layout_page.ts
 @@ -66,28 +66,13 @@ export class SettingsAppearanceLayoutPag
@@ -96,3 +108,64 @@
 +    return true;
    }
  }
+--- a/chrome/browser/ui/views/frame/system_menu_model_builder.cc
++++ b/chrome/browser/ui/views/frame/system_menu_model_builder.cc
+@@ -183,24 +183,13 @@
+   if (!browser()->GetProfile()->IsOffTheRecord()) {
+     model->AddSeparator(ui::NORMAL_SEPARATOR);
+ 
++    // Vertical-tabs-only: layout mode switcher removed; keep right-align.
+     browser_layout_menu_contents_ =
+         std::make_unique<ui::SimpleMenuModel>(&menu_delegate_);
+-
+-    browser_layout_menu_contents_->AddCheckItemWithStringId(
+-        IDC_BROWSER_LAYOUT_CLASSIC, IDS_BROWSER_LAYOUT_CLASSIC);
+-    browser_layout_menu_contents_->AddCheckItemWithStringId(
+-        IDC_BROWSER_LAYOUT_DYNAMIC, IDS_BROWSER_LAYOUT_DYNAMIC);
+-    browser_layout_menu_contents_->AddCheckItemWithStringId(
+-        IDC_BROWSER_LAYOUT_COMPACT, IDS_BROWSER_LAYOUT_COMPACT);
+-    browser_layout_menu_contents_->AddCheckItemWithStringId(
+-        IDC_BROWSER_LAYOUT_VERTICAL, IDS_BROWSER_LAYOUT_VERTICAL);
+-    auto* layout_controller = HeliumLayoutStateController::From(browser());
+-    if (layout_controller && layout_controller->IsVerticalLayout()) {
+-      browser_layout_menu_contents_->AddSeparator(ui::NORMAL_SEPARATOR);
+-      browser_layout_menu_contents_->AddCheckItemWithStringId(
+-          IDC_BROWSER_LAYOUT_VERTICAL_RIGHT, IDS_BROWSER_LAYOUT_VERTICAL_RIGHT);
+-    }
++    browser_layout_menu_contents_->AddCheckItemWithStringId(
++        IDC_BROWSER_LAYOUT_VERTICAL_RIGHT, IDS_BROWSER_LAYOUT_VERTICAL_RIGHT);
+ 
+     model->AddSubMenuWithStringId(IDC_BROWSER_LAYOUT_MENU,
+                                   IDS_BROWSER_LAYOUT_MENU,
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -1929,11 +1929,11 @@
+                                          true);
+ 
+-  // Helium layout menu
++  // Helium layout menu (Vertical-tabs-only: mode switchers disabled).
+   command_updater_->UpdateCommandEnabled(IDC_BROWSER_LAYOUT_MENU, true);
+-  command_updater_->UpdateCommandEnabled(IDC_BROWSER_LAYOUT_CLASSIC, true);
+-  command_updater_->UpdateCommandEnabled(IDC_BROWSER_LAYOUT_DYNAMIC, true);
+-  command_updater_->UpdateCommandEnabled(IDC_BROWSER_LAYOUT_COMPACT, true);
+-  command_updater_->UpdateCommandEnabled(IDC_BROWSER_LAYOUT_VERTICAL, true);
++  command_updater_->UpdateCommandEnabled(IDC_BROWSER_LAYOUT_CLASSIC, false);
++  command_updater_->UpdateCommandEnabled(IDC_BROWSER_LAYOUT_DYNAMIC, false);
++  command_updater_->UpdateCommandEnabled(IDC_BROWSER_LAYOUT_COMPACT, false);
++  command_updater_->UpdateCommandEnabled(IDC_BROWSER_LAYOUT_VERTICAL, false);
+   command_updater_->UpdateCommandEnabled(IDC_BROWSER_LAYOUT_VERTICAL_RIGHT,
+                                          true);
+--- a/chrome/browser/ui/browser_shortcuts/browser_shortcut_metadata.cc
++++ b/chrome/browser/ui/browser_shortcuts/browser_shortcut_metadata.cc
+@@ -343,10 +343,7 @@
+   commands.push_back(IDC_DEV_TOOLS_DEVICES);
+   commands.push_back(IDC_SHOW_MANAGEMENT_PAGE);
+   commands.push_back(IDC_PERFORMANCE);
+-  commands.push_back(IDC_BROWSER_LAYOUT_CLASSIC);
+-  commands.push_back(IDC_BROWSER_LAYOUT_DYNAMIC);
+-  commands.push_back(IDC_BROWSER_LAYOUT_COMPACT);
+-  commands.push_back(IDC_BROWSER_LAYOUT_VERTICAL);
++  // Vertical-tabs-only: layout mode shortcuts removed.
+   commands.push_back(IDC_TOGGLE_ZEN_MODE);
+   commands.push_back(IDC_OPTIONS);
+   return commands;
