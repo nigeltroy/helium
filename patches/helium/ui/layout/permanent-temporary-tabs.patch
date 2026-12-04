@@ -1067,7 +1067,7 @@
    RecordMousePressedInTab();
 --- /dev/null
 +++ b/chrome/browser/ui/views/tabs/common/temporary_tab_clear_divider.cc
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,154 @@
 +// Copyright 2026 The Helium Authors
 +// You can use, redistribute, and/or modify this source code under
 +// the terms of the GPL-3.0 license that can be found in the LICENSE file.
@@ -1090,11 +1090,11 @@
 +
 +namespace {
 +
-+constexpr int kIdleHeight = 10;
-+constexpr int kActiveHeight = 22;
++// One height for idle, hover, and confirm so tabs below never jump.
++constexpr int kRowHeight = 18;
++constexpr int kCollapsedHeight = 10;
 +constexpr int kLineInset = 8;
-+// Empty pad between stroke end and the first Clear glyph. Keep this in the
-+// 6–8 CSS-px band; 8 device-independent px reads clearly on Retina.
++// Empty pad between stroke end and the first Clear glyph.
 +constexpr int kLabelGap = 8;
 +
 +}  // namespace
@@ -1108,11 +1108,14 @@
 +  // Transparent label so we cannot fake a gap by covering a full-width stroke.
 +  label()->SetBackgroundColor(SK_ColorTRANSPARENT);
 +  label()->SetSkipSubpixelRenderingOpacityCheck(true);
++  // Keep "Clear" laid out always; idle hides it with alpha only.
++  label()->SetEnabledColor(SkColorSetA(SK_ColorWHITE, 0));
 +  SetAccessibleName(u"Clear temporary tabs");
 +  SetTooltipText(u"Clear temporary tabs (\u2318\u21e7K)");
 +  subscription_ = helium::AddTabSectionCallback(
 +      model_, base::BindRepeating(&TemporaryTabClearDivider::Update,
 +                                  base::Unretained(this)));
++  SetText(u"Clear");
 +  Update();
 +}
 +
@@ -1123,14 +1126,13 @@
 +    return;
 +  }
 +  collapsed_ = collapsed;
++  PreferredSizeChanged();
 +  Update();
 +}
 +
 +gfx::Size TemporaryTabClearDivider::CalculatePreferredSize(
 +    const views::SizeBounds& available_size) const {
-+  const helium::ClearStatus status = helium::GetClearStatus(model_);
-+  const bool active = hovered_ || status.prompt != helium::ClearPrompt::kIdle;
-+  const int height = !collapsed_ && active ? kActiveHeight : kIdleHeight;
++  const int height = collapsed_ ? kCollapsedHeight : kRowHeight;
 +  const int width = available_size.width().is_bounded()
 +                        ? available_size.width().value()
 +                        : 0;
@@ -1139,10 +1141,12 @@
 +
 +int TemporaryTabClearDivider::LineEndX() const {
 +  const int full_end = std::max(kLineInset, width() - kLineInset);
-+  if (GetText().empty() || !label()) {
++  // Label stays "Clear"/"Undo" always; stop the rule before the glyphs.
++  if (!label() || GetText().empty()) {
 +    return full_end;
 +  }
-+  // Measure the glyphs, not the full-width label view. Text is right-aligned.
++  // When fully transparent (idle), still reserve glyph space so hover does not
++  // reflow. Keep the shortened line in that reserved layout.
 +  const int text_width =
 +      std::max(1, gfx::GetStringWidth(GetText(), label()->font_list()));
 +  const gfx::Insets insets = GetInsets();
@@ -1161,7 +1165,6 @@
 +  if (line_end <= kLineInset) {
 +    return;
 +  }
-+  // Clip so antialiased stroke pixels cannot spill under the glyphs.
 +  canvas->Save();
 +  canvas->ClipRect(gfx::Rect(kLineInset, 0, line_end - kLineInset, height()));
 +  canvas->DrawLine(gfx::Point(kLineInset, y), gfx::Point(line_end, y), color);
@@ -1182,20 +1185,29 @@
 +
 +void TemporaryTabClearDivider::Update() {
 +  const helium::ClearStatus status = helium::GetClearStatus(model_);
-+  std::u16string text;
++  std::u16string text = u"Clear";
 +  bool enabled = status.clearable_count > 0;
++  bool show = false;
 +  if (status.prompt == helium::ClearPrompt::kUndo) {
 +    text = u"Undo";
 +    enabled = true;
++    show = true;
 +  } else if (status.prompt == helium::ClearPrompt::kConfirm) {
-+    text = u"Clear";
++    show = true;
 +    enabled = true;
 +  } else if (hovered_ && !collapsed_ && status.clearable_count > 0) {
-+    text = u"Clear";
++    show = true;
 +  }
++
 +  SetText(text);
 +  SetEnabled(enabled);
-+  PreferredSizeChanged();
++  // Opacity/color only — constant preferred size; no PreferredSizeChanged.
++  if (label()) {
++    const ui::ColorProvider* const colors = GetColorProvider();
++    SkColor visible = colors ? colors->GetColor(kColorTabForegroundInactiveFrameActive)
++                             : SK_ColorWHITE;
++    label()->SetEnabledColor(show ? visible : SkColorSetA(visible, 0));
++  }
 +  SchedulePaint();
 +}
 +
